@@ -9,7 +9,6 @@ from typing import Dict, List, Optional, Tuple
 
 from .calculations import (
     calculate_cumulative_luck_stats,
-    calculate_season_stats,
     calculate_standings,
 )
 from .config import LeagueConfig
@@ -19,8 +18,7 @@ from .ui import generate_html
 
 
 def get_git_info() -> Tuple[str, str, str]:
-    """
-    Get current git branch and commit hash from GitHub Actions context.
+    """Get current git branch and commit hash from GitHub Actions context.
 
     Uses environment variables set by GitHub Actions:
     - GITHUB_HEAD_REF: The branch name (for pull requests)
@@ -40,12 +38,10 @@ def get_git_info() -> Tuple[str, str, str]:
         full_sha = os.getenv("GITHUB_SHA", "")
         short_sha = full_sha[:7] if full_sha else "n/a"
 
-        return branch, short_sha, full_sha
+        return branch or "unknown", short_sha, full_sha
     else:
         # Local build without GitHub Actions context
         return "local build", "n/a", "n/a"
-
-
 
 
 def load_postseason_matchups(
@@ -53,8 +49,7 @@ def load_postseason_matchups(
     client: Optional["LeagueClient"] = None,  # type: ignore
     regular_matchups: Optional[List[Matchup]] = None,
 ) -> List[Matchup]:
-    """
-    Load postseason matchups from JSON file for a specific season.
+    """Load postseason matchups from JSON file for a specific season.
 
     Args:
         season: Season year (e.g., 2025)
@@ -80,7 +75,7 @@ def load_postseason_matchups(
 
         # Build display_name to team_name mapping from client
         display_name_to_team_name = {}
-        if client:
+        if client and client.league_info:
             # client.users_mapping: user_id -> team_name
             # client.league_info.users: user_id -> display_name
             # We need to invert: display_name -> team_name
@@ -136,8 +131,7 @@ def setup_logging() -> None:
 
 
 def main() -> int:
-    """
-    Main entry point for the CLI.
+    """Main entry point for the CLI.
 
     Fetches league data from Sleeper API, calculates stats and luck metrics,
     and generates an interactive HTML report with historical data support.
@@ -167,9 +161,11 @@ def main() -> int:
         logger.info(f"Calculated luck stats: {len(luck_stats)} records")
 
         # Get current season info (convert to int for consistency)
-        league_name = client.league_info.name if client.league_info else "Fantasy League"
+        league_name = (client.league_info.name if client.league_info else None) or "Fantasy League"
         current_season_str = client.league_info.season if client.league_info else None
-        current_season = int(current_season_str) if current_season_str else None
+        if not current_season_str:
+            raise ValueError("Missing league season")
+        current_season = int(current_season_str)
 
         # Fetch historical data for all available seasons
         logger.info("Discovering available seasons...")
@@ -215,7 +211,9 @@ def main() -> int:
 
         # Load postseason matchups for current season
         logger.info("Loading postseason matchups...")
-        postseason_matchups = load_postseason_matchups(current_season, client=client, regular_matchups=matchups)
+        postseason_matchups = load_postseason_matchups(
+            current_season, client=client, regular_matchups=matchups
+        )
         logger.info(f"Loaded {len(postseason_matchups)} postseason matchups")
 
         # Merge postseason matchups with regular matchups
@@ -242,9 +240,15 @@ def main() -> int:
             league_name=league_name,
             season=current_season,
             luck_stats=luck_stats,
-            historical_matchups=historical_matchups_only if len(historical_matchups_only) > 0 else None,
-            historical_standings=historical_standings_only if len(historical_standings_only) > 0 else None,
-            historical_luck_stats=historical_luck_stats_only if len(historical_luck_stats_only) > 0 else None,
+            historical_matchups=(
+                historical_matchups_only if len(historical_matchups_only) > 0 else None
+            ),
+            historical_standings=(
+                historical_standings_only if len(historical_standings_only) > 0 else None
+            ),
+            historical_luck_stats=(
+                historical_luck_stats_only if len(historical_luck_stats_only) > 0 else None
+            ),
             git_branch=git_branch,
             git_commit=git_commit,
             git_commit_full=git_commit_full,

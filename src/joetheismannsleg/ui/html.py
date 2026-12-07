@@ -14,97 +14,103 @@ logger = logging.getLogger(__name__)
 
 
 def add_data_labels_to_table(table_html: str) -> str:
-    """
-    Add data-label attributes to table cells for mobile responsiveness.
-    
+    """Add data-label attributes to table cells for mobile responsiveness.
+
     This allows the CSS ::before pseudo-element to display column headers
     on mobile devices using the data-label attribute.
-    
+
     Args:
         table_html: HTML string containing a table element
-        
+
     Returns:
         Modified HTML string with data-label attributes added to td elements
     """
     # Extract column headers from the table
-    header_match = re.search(r'<thead>.*?<tr[^>]*>(.*?)</tr>.*?</thead>', table_html, re.DOTALL)
+    header_match = re.search(r"<thead>.*?<tr[^>]*>(.*?)</tr>.*?</thead>", table_html, re.DOTALL)
     if not header_match:
         return table_html
-    
+
     headers_html = header_match.group(1)
     # Extract all header text from th elements
-    headers = re.findall(r'<th[^>]*>([^<]*)</th>', headers_html)
-    
+    headers = re.findall(r"<th[^>]*>([^<]*)</th>", headers_html)
+
     if not headers:
         return table_html
-    
+
     # Find the tbody and process rows
-    tbody_match = re.search(r'<tbody>(.*?)</tbody>', table_html, re.DOTALL)
+    tbody_match = re.search(r"<tbody>(.*?)</tbody>", table_html, re.DOTALL)
     if not tbody_match:
         return table_html
-    
+
     tbody_html = tbody_match.group(1)
-    
+
     # Process each row in tbody
-    rows = re.findall(r'<tr[^>]*>(.*?)</tr>', tbody_html, re.DOTALL)
+    rows = re.findall(r"<tr[^>]*>(.*?)</tr>", tbody_html, re.DOTALL)
     modified_tbody = tbody_html
-    
+
     for row_content in rows:
         # Find all cells in this row
-        cells = re.findall(r'<td[^>]*>.*?</td>', row_content, re.DOTALL)
-        
+        cells = re.findall(r"<td[^>]*>.*?</td>", row_content, re.DOTALL)
+
         if not cells:
             continue
-        
+
         # Add data-labels to each cell
         modified_row = row_content
         for cell_idx, cell in enumerate(cells):
-            if cell_idx < len(headers) and 'data-label=' not in cell:
+            if cell_idx < len(headers) and "data-label=" not in cell:
                 label = headers[cell_idx].strip()
-                new_cell = re.sub(
-                    r'<td([^>]*)>',
-                    lambda m: f'<td{m.group(1)} data-label="{label}">',
-                    cell,
-                    count=1
-                )
+
+                def add_label(m: re.Match[str], label: str = label) -> str:
+                    """Attach the column label to a matched table cell.
+
+                    Args:
+                        m: Regular expression match for the opening cell tag.
+                        label: Column label to insert.
+
+                    Returns:
+                        Opening cell tag with its data-label attribute.
+                    """
+                    return f'<td{m.group(1)} data-label="{label}">'
+
+                new_cell = re.sub(r"<td([^>]*)>", add_label, cell, count=1)
                 modified_row = modified_row.replace(cell, new_cell, 1)
-        
+
         # Replace the row in tbody
         modified_tbody = modified_tbody.replace(row_content, modified_row, 1)
-    
+
     # Replace tbody in the original HTML
-    result = table_html.replace(tbody_match.group(0), f'<tbody>{modified_tbody}</tbody>', 1)
-    
+    result = table_html.replace(tbody_match.group(0), f"<tbody>{modified_tbody}</tbody>", 1)
+
     return result
 
 
 def generate_matchup_cards(matchups: List[Matchup], week: int) -> str:
-    """
-    Generate mobile-friendly matchup cards for a list of matchups.
-    
+    """Generate mobile-friendly matchup cards for a list of matchups.
+
     Each card displays:
     - Header: Week number or matchup name
     - Two columns: Team 1 / Team 2
     - Two columns: Score 1 / Score 2
-    
+
     Args:
         matchups: List of Matchup objects
         week: Week number for header
-        
+
     Returns:
         HTML string containing matchup cards
     """
     if not matchups:
         return ""
-    
+
     cards_html = ""
-    
+
     for matchup in matchups:
         # Determine header: use matchup name if available (postseason), otherwise use week
         header = matchup.name if matchup.name else f"Week {week}"
-        
+
         # Build card HTML
-        card_html = f'''<div class="matchup-card">
+        card_html = f"""<div class="matchup-card">
     <div class="matchup-card-header">{header}</div>
     <div class="matchup-card-body">
         <div class="matchup-card-row">
@@ -120,10 +126,11 @@ def generate_matchup_cards(matchups: List[Matchup], week: int) -> str:
             <div class="matchup-card-score">{matchup.score_2:.2f}</div>
         </div>
     </div>
-</div>'''
+</div>"""
         cards_html += card_html
-    
+
     return cards_html
+
 
 # CSS styling (extracted to constant for easier maintenance)
 STYLESHEET = """
@@ -661,28 +668,28 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     <div class="container">
         <h1>{{ league_name }}</h1>
         <div class="season-year">{{ season }} Season</div>
-        
+
         <div class="controls">
             <label for="yearSelector">Select Year:</label>
             <select id="yearSelector"></select>
             <label for="weekSelector">Select Week:</label>
             <select id="weekSelector"></select>
         </div>
-        
+
         <div class="info-tabs">
             <button class="tab-button active" onclick="switchTab('matchups')">Matchups</button>
             <button class="tab-button" onclick="switchTab('standings')">Standings</button>
             <button class="tab-button" onclick="switchTab('stats')">Behind the Cue Ball</button>
         </div>
-        
+
         <div id="matchups" class="tab-content active">
             <div id="matchupContainer"></div>
         </div>
-        
+
         <div id="standings" class="tab-content">
             <div id="standingsContainer"></div>
         </div>
-        
+
         <div id="stats" class="tab-content">
             <div class="stats-info">
                 <h3>Behind the Cue Ball - Luck Statistics</h3>
@@ -696,7 +703,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
                 <div id="statsContainer"></div>
             </div>
         </div>
-        
+
         <div class="footer">
             <div>Last Updated: {{ timestamp }}</div>
             {% if git_branch and git_commit != 'n/a' %}
@@ -707,7 +714,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             {% endif %}
         </div>
     </div>
-    
+
     <script>
         const weeklyTables = {{ weekly_tables_json }};
         const standingsByYear = {{ standings_by_year_json }};
@@ -715,23 +722,23 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         const allYears = {{ all_years_json }};
         const activeWeek = {{ active_week }};
         const activeSeason = {{ active_season }};
-        
+
         const yearSelector = document.getElementById('yearSelector');
         const weekSelector = document.getElementById('weekSelector');
         const matchupContainer = document.getElementById('matchupContainer');
         const standingsContainer = document.getElementById('standingsContainer');
         const statsContainer = document.getElementById('statsContainer');
-        
+
         let currentSortColumn = null;
         let currentSortDirection = 'asc';
-        
+
         function switchTab(tabName) {
             document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
             document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
             document.getElementById(tabName).classList.add('active');
             event.target.classList.add('active');
         }
-        
+
         // Populate year selector
         allYears.forEach(year => {
             const option = document.createElement('option');
@@ -740,7 +747,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             if (year === activeSeason) option.selected = true;
             yearSelector.appendChild(option);
         });
-        
+
         // Populate week selector
         function updateWeekSelector() {
             weekSelector.innerHTML = '';
@@ -749,7 +756,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             const weeksForYear = Object.keys(weeklyTables[selectedYearStr] || {})
                 .map(w => parseInt(w))
                 .sort((a, b) => a - b);
-            
+
             weeksForYear.forEach(week => {
                 const option = document.createElement('option');
                 option.value = week;
@@ -757,11 +764,11 @@ HTML_TEMPLATE = """<!DOCTYPE html>
                 if (week === activeWeek && selectedYear === activeSeason) option.selected = true;
                 weekSelector.appendChild(option);
             });
-            
+
             displayWeekMatchups();
             displayStandings();
         }
-        
+
         function displayWeekMatchups() {
             const selectedYear = parseInt(yearSelector.value);
             const selectedYearStr = String(selectedYear);
@@ -770,51 +777,51 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             const yearTables = weeklyTables[selectedYearStr] || {};
             matchupContainer.innerHTML = yearTables[weekStr] || '<p>No matchups found.</p>';
         }
-        
+
         function displayStandings() {
             const selectedYear = parseInt(yearSelector.value);
             const selectedYearStr = String(selectedYear);
             standingsContainer.innerHTML = standingsByYear[selectedYearStr] || '<p>No standings data available.</p>';
         }
-        
+
         function displayStats() {
             const selectedYear = parseInt(yearSelector.value);
             const selectedYearStr = String(selectedYear);
             const selectedWeek = parseInt(weekSelector.value);
             const weekStr = String(selectedWeek);
-            
+
             const yearData = statsTableData[selectedYearStr] || {};
             const weekData = yearData[weekStr] || [];
-            
+
             if (weekData.length === 0) {
                 statsContainer.innerHTML = '<p>No stats data available for this week.</p>';
                 return;
             }
-            
+
             // Create sortable table from raw data
             const table = createSortableTable(weekData);
             statsContainer.innerHTML = table;
             attachTableListeners();
         }
-        
+
         function createSortableTable(data) {
             if (data.length === 0) return '<p>No data available.</p>';
-            
+
             const columns = Object.keys(data[0]);
             let html = '<table class="stats-table"><thead><tr>';
-            
+
             columns.forEach(col => {
                 html += `<th class="sortable" data-column="${col}">${col} <span class="sort-indicator"></span></th>`;
             });
-            
+
             html += '</tr></thead><tbody>';
-            
+
             data.forEach(row => {
                 html += '<tr>';
                 columns.forEach(col => {
                     let cellContent = row[col];
                     let cellClass = 'cell';
-                    
+
                     // Add styling for luck columns
                     if (col === 'Luck') {
                         const val = parseFloat(cellContent);
@@ -822,34 +829,34 @@ HTML_TEMPLATE = """<!DOCTYPE html>
                         else if (val < -0.01) cellClass += ' luck-negative';
                         else cellClass += ' luck-neutral';
                     }
-                    
+
                     // Add styling for trend
                     if (col === 'Trend') {
                         if (cellContent === '↑') cellClass += ' trend-up';
                         else if (cellContent === '↓') cellClass += ' trend-down';
                         else if (cellContent === '→') cellClass += ' trend-stable';
                     }
-                    
+
                     html += `<td class="${cellClass}">${cellContent}</td>`;
                 });
                 html += '</tr>';
             });
-            
+
             html += '</tbody></table>';
             return html;
         }
-        
+
         function attachTableListeners() {
             document.querySelectorAll('th.sortable').forEach(th => {
                 th.addEventListener('click', () => sortTable(th));
             });
         }
-        
+
         function sortTable(th) {
             const column = th.dataset.column;
             const selectedYear = parseInt(yearSelector.value);
             const selectedWeek = parseInt(weekSelector.value);
-            
+
             // Toggle sort direction
             if (currentSortColumn === column) {
                 currentSortDirection = currentSortDirection === 'asc' ? 'desc' : 'asc';
@@ -857,30 +864,30 @@ HTML_TEMPLATE = """<!DOCTYPE html>
                 currentSortColumn = column;
                 currentSortDirection = 'asc';
             }
-            
+
             const yearData = statsTableData[selectedYear] || {};
             const weekData = (yearData[selectedWeek] || []).slice();
-            
+
             // Sort data
             weekData.sort((a, b) => {
                 let aVal = a[column];
                 let bVal = b[column];
-                
+
                 // Handle percentage strings (e.g., "88.9%")
                 if (String(aVal).includes('%') && String(bVal).includes('%')) {
                     const aNum = parseFloat(aVal.replace('%', ''));
                     const bNum = parseFloat(bVal.replace('%', ''));
                     return currentSortDirection === 'asc' ? aNum - bNum : bNum - aNum;
                 }
-                
+
                 // Try to parse as number
                 const aNum = parseFloat(aVal);
                 const bNum = parseFloat(bVal);
-                
+
                 if (!isNaN(aNum) && !isNaN(bNum)) {
                     return currentSortDirection === 'asc' ? aNum - bNum : bNum - aNum;
                 }
-                
+
                 // String comparison
                 if (currentSortDirection === 'asc') {
                     return String(aVal).localeCompare(String(bVal));
@@ -888,11 +895,11 @@ HTML_TEMPLATE = """<!DOCTYPE html>
                     return String(bVal).localeCompare(String(aVal));
                 }
             });
-            
+
             // Update display
             const table = createSortableTable(weekData);
             statsContainer.innerHTML = table;
-            
+
             // Update sort indicators
             document.querySelectorAll('th.sortable').forEach(header => {
                 const indicator = header.querySelector('.sort-indicator');
@@ -902,10 +909,10 @@ HTML_TEMPLATE = """<!DOCTYPE html>
                     indicator.textContent = '';
                 }
             });
-            
+
             attachTableListeners();
         }
-        
+
         // Event listeners
         yearSelector.addEventListener('change', updateWeekSelector);
         weekSelector.addEventListener('change', () => {
@@ -913,7 +920,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             displayStandings();
             displayStats();
         });
-        
+
         // Initialize displays
         updateWeekSelector();
         displayStats();
@@ -927,7 +934,7 @@ def generate_html(
     matchups: List[Matchup],
     standings: List[TeamRecord],
     league_name: str = "Fantasy League",
-    season: int = None,
+    season: Optional[int] = None,
     luck_stats: Optional[List[Dict]] = None,
     historical_matchups: Optional[Dict[int, List[Matchup]]] = None,
     historical_standings: Optional[Dict[int, List[TeamRecord]]] = None,
@@ -936,8 +943,7 @@ def generate_html(
     git_commit: Optional[str] = None,
     git_commit_full: Optional[str] = None,
 ) -> str:
-    """
-    Generate HTML page using modern approach.
+    """Generate HTML page using modern approach.
 
     Args:
         matchups: List of Matchup objects (current season)
@@ -1018,14 +1024,14 @@ def generate_html(
     weekly_tables: Dict[int, Dict[int, str]] = {}  # year -> week -> html
     for year in all_years:
         weekly_tables[year] = {}
-        year_matchups = matchups_by_year_week.get(year, {})
-        for week in sorted(year_matchups.keys()):
-            week_matchups = year_matchups[week]
-            
+        weekly_matchups = matchups_by_year_week.get(year, {})
+        for week in sorted(weekly_matchups.keys()):
+            week_matchups = weekly_matchups[week]
+
             # Separate regular and postseason matchups
             regular_matchups = [m for m in week_matchups if not m.is_postseason()]
             postseason_matchups = [m for m in week_matchups if m.is_postseason()]
-            
+
             # Generate regular matchups table
             html_parts = []
             if regular_matchups:
@@ -1049,12 +1055,12 @@ def generate_html(
                     table_html = table_html.replace("<th>", '<th class="header-cell">')
                     table_html = add_data_labels_to_table(table_html)
                     html += table_html
-                    
+
                     # Add matchup cards for mobile
                     html += generate_matchup_cards(regular_matchups, week)
-                    
+
                     html_parts.append(html)
-            
+
             # Generate postseason matchups table if present
             if postseason_matchups:
                 df = pd.DataFrame(
@@ -1078,12 +1084,12 @@ def generate_html(
                     table_html = table_html.replace("<th>", '<th class="header-cell">')
                     table_html = add_data_labels_to_table(table_html)
                     html += table_html
-                    
+
                     # Add matchup cards for mobile
                     html += generate_matchup_cards(postseason_matchups, week)
-                    
+
                     html_parts.append(html)
-            
+
             # Combine all HTML for this week
             if html_parts:
                 weekly_tables[year][week] = "".join(html_parts)
@@ -1155,4 +1161,4 @@ def generate_html(
 
     # Render template
     template = Template(HTML_TEMPLATE)
-    return template.render(**template_context)
+    return str(template.render(**template_context))

@@ -1,7 +1,7 @@
 """Modern fantasy league API wrapper with improved error handling and type hints."""
 
 import logging
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 import pandas as pd
 import requests
@@ -14,13 +14,10 @@ logger = logging.getLogger(__name__)
 
 
 class League:
-    """
-    Modern fantasy league API client with improved error handling and type hints.
-    """
+    """Modern fantasy league API client with improved error handling and type hints."""
 
     def __init__(self, config: LeagueConfig) -> None:
-        """
-        Initialize the API client.
+        """Initialize the API client.
 
         Args:
             config: LeagueConfig instance with API settings
@@ -30,7 +27,6 @@ class League:
         """
         self.config = config
         self.session = requests.Session()
-        self.session.timeout = config.request_timeout
 
         self.league_info: Optional[LeagueInfo] = None
         self.users_mapping: Dict[str, str] = {}
@@ -39,15 +35,14 @@ class League:
         logger.info(f"Initialized League for league {config.league_id}")
         self._fetch_base_data()
 
-    def _api_call(self, endpoint: str) -> Dict:
-        """
-        Make an API call with error handling.
+    def _api_call(self, endpoint: str) -> Any:
+        """Make an API call with error handling.
 
         Args:
             endpoint: API endpoint path
 
         Returns:
-            JSON response as dictionary
+            Decoded JSON response
 
         Raises:
             APIError: If the request fails
@@ -62,7 +57,9 @@ class League:
         except requests.exceptions.ConnectionError as e:
             raise APIError(f"Connection error to {url}") from e
         except requests.exceptions.HTTPError as e:
-            raise APIError(f"HTTP {e.response.status_code}: {url}") from e
+            raise APIError(
+                f"HTTP {e.response.status_code if e.response is not None else 'unknown'}: {url}"
+            ) from e
         except requests.exceptions.RequestException as e:
             raise APIError(f"Request failed: {e}") from e
 
@@ -108,8 +105,7 @@ class League:
             raise
 
     def fetch_week_matchups(self, week: int) -> List[Matchup]:
-        """
-        Fetch matchups for a specific week.
+        """Fetch matchups for a specific week.
 
         Args:
             week: Week number (1-17)
@@ -137,8 +133,7 @@ class League:
         return matchups
 
     def fetch_all_matchups(self, weeks: int = 17) -> List[Matchup]:
-        """
-        Fetch all matchups for the season.
+        """Fetch all matchups for the season.
 
         Args:
             weeks: Number of weeks to fetch (default 17)
@@ -158,7 +153,14 @@ class League:
 
     @staticmethod
     def _group_matchups(matchup_data: List[Dict]) -> Dict[Optional[int], List[Dict]]:
-        """Group matchups by matchup_id."""
+        """Group raw matchup rows by matchup identifier.
+
+        Args:
+            matchup_data: Raw Sleeper matchup rows.
+
+        Returns:
+            Rows grouped by matchup identifier, including None.
+        """
         grouped: Dict[Optional[int], List[Dict]] = {}
         for match in matchup_data:
             matchup_id = match.get("matchup_id")
@@ -167,8 +169,19 @@ class League:
             grouped[matchup_id].append(match)
         return grouped
 
-    def _create_matchup_normal(self, week: int, matchup_id: int, teams: List[Dict]) -> Matchup:
-        """Create a normal matchup object."""
+    def _create_matchup_normal(
+        self, week: int, matchup_id: Optional[int], teams: List[Dict]
+    ) -> Matchup:
+        """Create a two-team matchup.
+
+        Args:
+            week: Fantasy week number.
+            matchup_id: Sleeper matchup identifier.
+            teams: Two raw roster matchup rows.
+
+        Returns:
+            Matchup containing both teams and scores.
+        """
         t1, t2 = teams[0], teams[1]
         return Matchup(
             matchup_id=matchup_id,
@@ -179,8 +192,17 @@ class League:
             score_2=t2["points"],
         )
 
-    def _create_matchup_bye(self, week: int, matchup_id: int, team: Dict) -> Matchup:
-        """Create a bye week matchup object."""
+    def _create_matchup_bye(self, week: int, matchup_id: Optional[int], team: Dict) -> Matchup:
+        """Create a bye-week matchup.
+
+        Args:
+            week: Fantasy week number.
+            matchup_id: Sleeper matchup identifier.
+            team: Raw roster matchup row.
+
+        Returns:
+            Matchup with a bye opponent.
+        """
         return Matchup(
             matchup_id=matchup_id,
             week=week,
@@ -193,7 +215,16 @@ class League:
     def _create_matchup_incomplete(
         self, week: int, matchup_id: Optional[int], teams: List[Dict]
     ) -> List[Matchup]:
-        """Create incomplete matchup objects."""
+        """Create placeholder matchups for incomplete groups.
+
+        Args:
+            week: Fantasy week number.
+            matchup_id: Sleeper matchup identifier.
+            teams: Raw roster matchup rows.
+
+        Returns:
+            Incomplete matchup objects for the supplied rows.
+        """
         return [
             Matchup(
                 matchup_id=matchup_id,
@@ -207,8 +238,7 @@ class League:
         ]
 
     def to_dataframe(self, matchups: List[Matchup]) -> pd.DataFrame:
-        """
-        Convert matchups to pandas DataFrame.
+        """Convert matchups to pandas DataFrame.
 
         Args:
             matchups: List of Matchup objects
@@ -238,6 +268,12 @@ class League:
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb):
-        """Context manager exit."""
+        """Close the API session when leaving the context.
+
+        Args:
+            exc_type: Exception type, if raised.
+            exc_val: Exception instance, if raised.
+            exc_tb: Exception traceback, if raised.
+        """
         self.session.close()
         logger.debug("Closed API session")

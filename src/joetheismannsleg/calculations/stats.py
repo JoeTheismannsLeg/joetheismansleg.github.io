@@ -8,8 +8,7 @@ from ..models import LuckStats, Matchup, SeasonStats, TeamRecord
 
 
 def calculate_standings(matchups: List[Matchup]) -> List[TeamRecord]:
-    """
-    Calculate standings from matchups.
+    """Calculate standings from matchups.
 
     Args:
         matchups: List of Matchup objects
@@ -50,8 +49,7 @@ def calculate_standings(matchups: List[Matchup]) -> List[TeamRecord]:
 
 
 def calculate_season_stats(matchups: List[Matchup]) -> SeasonStats:
-    """
-    Calculate season-wide statistics.
+    """Calculate season-wide statistics.
 
     Args:
         matchups: List of Matchup objects
@@ -76,8 +74,7 @@ def calculate_season_stats(matchups: List[Matchup]) -> SeasonStats:
 
 
 def standings_to_dataframe(standings: List[TeamRecord]) -> pd.DataFrame:
-    """
-    Convert standings to DataFrame for compatibility.
+    """Convert standings to DataFrame for compatibility.
 
     Args:
         standings: List of TeamRecord objects
@@ -91,22 +88,20 @@ def standings_to_dataframe(standings: List[TeamRecord]) -> pd.DataFrame:
     return pd.DataFrame([s.to_dict() for s in standings])
 
 
-def determine_matchup_winner(matchup: Matchup) -> int:
-    """
-    Determine winner of a matchup.
+def determine_matchup_winner(matchup: Matchup) -> int | None:
+    """Determine winner of a matchup.
 
     Args:
         matchup: Matchup object
 
     Returns:
-        1 if team 1 wins, 2 if team 2 wins, 0 if tie/incomplete
+        1 if team 1 wins, 2 if team 2 wins, 0 if tie, None if incomplete
     """
     return matchup.winner()
 
 
 def calculate_luck_stats(matchups: List[Matchup]) -> List[LuckStats]:
-    """
-    Calculate "Behind the Cue Ball" luck statistics.
+    """Calculate "Behind the Cue Ball" luck statistics.
 
     For each team, each week calculates:
     - Actual record from real matchups
@@ -200,8 +195,7 @@ def calculate_luck_stats(matchups: List[Matchup]) -> List[LuckStats]:
 
 
 def calculate_cumulative_luck_stats(matchups: List[Matchup]) -> List[Dict]:
-    """
-    Calculate cumulative "Behind the Cue Ball" stats season-to-date.
+    """Calculate cumulative "Behind the Cue Ball" stats season-to-date.
 
     For each team, for each week, calculates cumulative stats from week 1 to that week.
     Also includes week-only stats for comparison.
@@ -287,8 +281,7 @@ def calculate_cumulative_luck_stats(matchups: List[Matchup]) -> List[Dict]:
 
 
 def luck_stats_to_dataframe(luck_stats: List[Dict]) -> pd.DataFrame:
-    """
-    Convert luck stats list to DataFrame.
+    """Convert luck stats list to DataFrame.
 
     Args:
         luck_stats: List of luck stat dictionaries from calculate_cumulative_luck_stats

@@ -1,0 +1,184 @@
+{
+  "type": "object",
+  "required": [
+    "schema_version",
+    "generated_at",
+    "seasons",
+    "errors"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "errors": {
+      "type": "object"
+    },
+    "seasons": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "season",
+          "league_id",
+          "teams",
+          "divisions",
+          "records",
+          "seeds",
+          "games",
+          "final_standings",
+          "draft_order",
+          "complete",
+          "current_week",
+          "completed_week"
+        ],
+        "properties": {
+          "season": {
+            "type": "string"
+          },
+          "league_id": {
+            "type": "string"
+          },
+          "teams": {
+            "type": "object"
+          },
+          "divisions": {
+            "type": "object"
+          },
+          "records": {
+            "type": "object"
+          },
+          "seeds": {
+            "type": "object"
+          },
+          "final_standings": {
+            "type": "object"
+          },
+          "draft_order": {
+            "type": "object"
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "current_week": {
+            "type": "integer"
+          },
+          "completed_week": {
+            "type": "integer"
+          },
+          "games": {
+            "type": "object",
+            "minProperties": 15,
+            "maxProperties": 15,
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "teams",
+                "weeks",
+                "scores",
+                "weekly_scores",
+                "feeders",
+                "status",
+                "winner",
+                "loser",
+                "resolution_method"
+              ],
+              "properties": {
+                "teams": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "weeks": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                "scores": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "weekly_scores": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "week",
+                      "scores"
+                    ],
+                    "properties": {
+                      "week": {
+                        "type": "integer"
+                      },
+                      "scores": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                },
+                "feeders": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "status": {
+                  "enum": [
+                    "pending",
+                    "in_progress",
+                    "complete"
+                  ]
+                },
+                "winner": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "loser": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "resolution_method": {
+                  "enum": [
+                    null,
+                    "decimal_scoring",
+                    "bench_points",
+                    "coin_toss"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
