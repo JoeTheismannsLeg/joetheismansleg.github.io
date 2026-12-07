@@ -12,6 +12,7 @@ import jsonschema
 
 from joetheismannsleg.config import LeagueConfig
 from joetheismannsleg.data.client import LeagueClient
+from joetheismannsleg.data.discovery import discover_league
 from joetheismannsleg.historical import replay_season
 from scripts.audit_historical_seasons import LEAGUE_ID, bench_points, compare_awards
 
@@ -246,14 +247,13 @@ def refresh(client, reconcile=False):
         reconcile: Whether to bypass the game window and reconcile completed results.
 
     Raises:
-        RuntimeError: If the current league ID is not configured.
+        RuntimeError: If the current league cannot be discovered or verified.
     """
-    league_id = os.environ.get("SLEEPER_LEAGUE_ID")
-    if not league_id:
-        raise RuntimeError("Configure SLEEPER_LEAGUE_ID")
-    league = client._api_call(f"/league/{league_id}")
-    year = int(league["season"])
     state = client._api_call("/state/nfl")
+    year = int(state["season"])
+    league_id = discover_league(
+        client._api_call, LEAGUE_ID, year, os.environ.get("SLEEPER_LEAGUE_ID")
+    )
     if int(state["season"]) != year:
         return
     week = int(state["week"])

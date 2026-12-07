@@ -41,7 +41,7 @@ jobs:
         run: git ls-files -z '*.py' | xargs -0 ruff check --select D
       - name: Format check with black
         if: always()
-        run: black --check src/joetheismannsleg/calculations src/joetheismannsleg/data src/joetheismannsleg/models.py src/joetheismannsleg/historical.py src/joetheismannsleg/bracket_output.py src/joetheismannsleg/config.py src/joetheismannsleg/exceptions.py scripts/audit_historical_seasons.py scripts/playoff_lifecycle.py tests/test_historical_standings.py tests/test_postseason_engine.py tests/test_playoff_lifecycle.py
+        run: black --check --diff src/joetheismannsleg/calculations src/joetheismannsleg/data src/joetheismannsleg/models.py src/joetheismannsleg/historical.py src/joetheismannsleg/bracket_output.py src/joetheismannsleg/config.py src/joetheismannsleg/exceptions.py scripts/audit_historical_seasons.py scripts/playoff_lifecycle.py tests/test_historical_standings.py tests/test_postseason_engine.py tests/test_playoff_lifecycle.py
       - name: Type check with mypy
         if: always()
         run: mypy --follow-imports=silent src/joetheismannsleg/calculations src/joetheismannsleg/data src/joetheismannsleg/models.py src/joetheismannsleg/historical.py src/joetheismannsleg/bracket_output.py src/joetheismannsleg/config.py src/joetheismannsleg/exceptions.py scripts/playoff_lifecycle.py scripts/audit_historical_seasons.py
