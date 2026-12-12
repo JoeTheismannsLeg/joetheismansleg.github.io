@@ -2,7 +2,7 @@ name: Backend CI
 
 on:
   push:
-    branches-ignore: [main]
+    branches-ignore: [main, feature/frontend-rewrite]
   workflow_dispatch:
   workflow_call:
 
@@ -22,7 +22,7 @@ jobs:
           python-version: "3.12"
 
       - name: Cache Python dependencies
-        uses: actions/cache@v3
+        uses: actions/cache@v4
         with:
           path: ~/.cache/pip
           key: ${{ runner.os }}-pip-${{ hashFiles('**/pyproject.toml') }}

@@ -110,11 +110,8 @@ def replay_season(season: dict[str, Any]) -> dict[str, Any]:
                 else:
                     records[bid].wins += 1
                     records[aid].losses += 1
-    seeds = (
-        assign_playoff_seeds(list(records.values()), divisions, regular).seeds
-        if completed_week >= regular_end
-        else {}
-    )
+    seed_trace: dict[str, list[dict[str, Any]]] = {}
+    seeds = assign_playoff_seeds(list(records.values()), divisions, regular, seed_trace).seeds
     games = (
         postseason(seeds, scores, season=year, bench_scores=bench_scores, coin_winners=coin_winners)
         if seeds
@@ -128,6 +125,7 @@ def replay_season(season: dict[str, Any]) -> dict[str, Any]:
         "divisions": divisions,
         "records": {rid: record.to_dict() for rid, record in records.items()},
         "seeds": seeds,
+        "seed_trace": seed_trace,
         "games": serialize_bracket(games, live_scores, year, current_week),
         "completed_week": completed_week,
         "current_week": current_week,

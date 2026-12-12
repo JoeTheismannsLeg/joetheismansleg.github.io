@@ -47,7 +47,9 @@ def _head_to_head_leader(teams: Sequence[str], matchups: Sequence[Matchup]) -> s
     return leaders[0] if len(leaders) == 1 else None
 
 
-def rank_teams(records: Sequence[TeamRecord], matchups: Sequence[Matchup]) -> List[str]:
+def rank_teams(
+    records: Sequence[TeamRecord], matchups: Sequence[Matchup], trace=None, pool=""
+) -> List[str]:
     """Rank by wins, head-to-head, points for, and points against.
 
     Evaluate head-to-head once per tied group without restarting after a leader is selected.
@@ -55,6 +57,8 @@ def rank_teams(records: Sequence[TeamRecord], matchups: Sequence[Matchup]) -> Li
     Args:
         records: Team standings records.
         matchups: Regular-season matchup records.
+        trace: Optional mapping collecting ranking explanations by team.
+        pool: Label identifying the qualification pool.
 
     Returns:
         Team identifiers in rank order.
@@ -66,13 +70,73 @@ def rank_teams(records: Sequence[TeamRecord], matchups: Sequence[Matchup]) -> Li
     ordered: List[str] = []
     for wins in sorted(by_wins, reverse=True):
         group = by_wins[wins]
+        if trace is not None:
+            for r in group:
+                trace.setdefault(r.team, []).append(
+                    {
+                        "pool": pool,
+                        "method": "wins",
+                        "wins": wins,
+                        "tied": [x.team for x in group if x.team != r.team],
+                    }
+                )
         if len(group) == 1:
             ordered.append(group[0].team)
             continue
         leader = _head_to_head_leader([r.team for r in group], matchups)
+        if trace is not None:
+            for r in group:
+                opponents = {}
+                for other in group:
+                    if other.team == r.team:
+                        continue
+                    w = losses = 0
+                    for g in matchups:
+                        if g.week > 13 or {g.team_1, g.team_2} != {r.team, other.team}:
+                            continue
+                        winner = g.winner()
+                        if winner in (1, 2):
+                            won = (winner == 1 and g.team_1 == r.team) or (
+                                winner == 2 and g.team_2 == r.team
+                            )
+                            w += int(won)
+                            losses += int(not won)
+                    opponents[other.team] = [w, losses]
+                trace[r.team].append(
+                    {
+                        "pool": pool,
+                        "method": "head_to_head",
+                        "leader": leader,
+                        "opponents": opponents,
+                    }
+                )
         if leader is not None:
             ordered.append(leader)
             group = [r for r in group if r.team != leader]
+        if trace is not None:
+            for r in group:
+                peers = [x for x in group if x.team != r.team]
+                if peers:
+                    trace[r.team].append(
+                        {
+                            "pool": pool,
+                            "method": "points_for",
+                            "value": r.points_for,
+                            "peers": {x.team: x.points_for for x in peers},
+                        }
+                    )
+                equal = [x for x in peers if x.points_for == r.points_for]
+                if equal:
+                    trace[r.team].append(
+                        {
+                            "pool": pool,
+                            "method": "points_against",
+                            "value": r.points_against,
+                            "peers": {x.team: x.points_against for x in equal},
+                        }
+                    )
+                if any(x.points_against == r.points_against for x in equal):
+                    trace[r.team].append({"pool": pool, "method": "fallback"})
         ordered.extend(
             r.team for r in sorted(group, key=lambda r: (-r.points_for, -r.points_against, r.team))
         )
@@ -83,6 +147,7 @@ def assign_playoff_seeds(
     records: Sequence[TeamRecord],
     team_divisions: Dict[str, str],
     matchups: Sequence[Matchup],
+    trace=None,
 ) -> PlayoffSeeds:
     """Assign division champions to seeds 1–2 and wild cards to seeds 3–4.
 
@@ -90,6 +155,7 @@ def assign_playoff_seeds(
         records: Ten distinct team records.
         team_divisions: Division assignments by team.
         matchups: Regular-season matchup records.
+        trace: Optional mapping collecting ranking explanations by team.
 
     Returns:
         All ten postseason seeds.
@@ -107,9 +173,18 @@ def assign_playoff_seeds(
 
     # Each qualification pool is a separate ranking decision.
     winners = {
-        rank_teams([r for r in records if team_divisions[r.team] == division], matchups)[0]
+        rank_teams(
+            [r for r in records if team_divisions[r.team] == division],
+            matchups,
+            trace,
+            "Division " + division,
+        )[0]
         for division in divisions
     }
-    champions = rank_teams([r for r in records if r.team in winners], matchups)
-    non_champions = rank_teams([r for r in records if r.team not in winners], matchups)
+    champions = rank_teams(
+        [r for r in records if r.team in winners], matchups, trace, "Division champions"
+    )
+    non_champions = rank_teams(
+        [r for r in records if r.team not in winners], matchups, trace, "Non-division winners"
+    )
     return PlayoffSeeds(dict(enumerate(champions + non_champions, start=1)))
