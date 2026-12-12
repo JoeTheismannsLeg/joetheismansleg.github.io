@@ -22,7 +22,7 @@
 
 ## Frontend
 - React/TypeScript/Vite, React Router hash routes, React Flow brackets. Main source frontend/src/main.tsx and style.css; exporter scripts/export_dashboard.py writes static JSON under frontend/public/data. Keep schema changes coordinated with backend and historical/offline export.
-- Default root opens current projected/official playoffs; offseason latest completed season. Top-left JTL mark links to current league home, season selector upper right. Navigation: matchups, standings, playoffs, teams, history. Deployment branch/commit/time in footer.
+- Default root opens current projected/official playoffs; offseason latest completed season. Top-left JTL mark links to the site root without a hash, season selector upper right. Navigation: matchups, standings, playoffs, teams, history. Deployment branch/commit/time in footer.
 - Weekly navigation must work for prior weeks; show records as of selected week, not current records. Team history must resolve actual opponent and link to matchup.
 - Brackets: compact team/score rows, clickable matchups, discrete zoom with week headings scaling together, horizontal scrolling only as needed. Avoid excess whitespace.
 - Matchup detail: back arrow and status on one line; no redundant game number or duplicate score header. Left/right teams and scores with roster slot in middle. Player position after name in small text; RB/WR/TE slot labeled FLEX. Show configured starter slots even before lineups exist; bench expanded by default, separated by whitespace, no middle position for bench. Completed games clearly identify winner/loser.
@@ -31,4 +31,4 @@
 - Production URL: https://joetheismannsleg.github.io/joetheismansleg.github.io/ . Check actual deployed commit and visual layout separately from successful CI.
 
 ## Branch note
-This branch retains the legacy Python UI; React frontend and dashboard exporter are on feature/frontend-rewrite. Frontend guidance describes the target integration, not files already present here.
+This branch integrates the backend engine with the React dashboard. Review existing known gaps (tie handling, historical slot availability, scheduled deployment SHA gating) before claiming full compliance.
