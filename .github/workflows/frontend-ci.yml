@@ -1,0 +1,49 @@
+name: Frontend CI
+on:
+  push:
+    branches-ignore: [main, feature/frontend-rewrite]
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install '.[dev]'
+      - run: python -m scripts.export_dashboard
+        env:
+          DASHBOARD_OFFLINE: '1'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node22-npm-${{ hashFiles('frontend/package.json', 'frontend/package-lock.json') }}
+          restore-keys: ${{ runner.os }}-node22-npm-
+      - run: npm install
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      - run: npm test
+        working-directory: frontend
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('frontend/package-lock.json') }}
+      - run: npx playwright install --with-deps chromium webkit firefox
+        working-directory: frontend
+      - run: npx playwright test
+        working-directory: frontend
+      - uses: actions/upload-artifact@v4
+        with:
+          retention-days: 3
+          name: frontend-preview
+          path: frontend/dist

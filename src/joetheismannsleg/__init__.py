@@ -23,9 +23,6 @@ from .exceptions import (
 )
 from .models import LeagueInfo, LuckStats, Matchup, SeasonStats, TeamRecord
 
-# UI layer imports
-from .ui import generate_html
-
 __version__ = "2.0.0"
 __all__ = [
     # Core Client
@@ -51,6 +48,5 @@ __all__ = [
     "calculate_luck_stats",
     "calculate_cumulative_luck_stats",
     "luck_stats_to_dataframe",
-    "generate_html",
     "League",
 ]
