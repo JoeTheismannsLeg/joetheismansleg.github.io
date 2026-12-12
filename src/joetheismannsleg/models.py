@@ -63,6 +63,8 @@ class Matchup:
     score_2: float
     name: Optional[str] = None  # Optional name for postseason matchups (e.g., "playoff_g1")
 
+    resolved_winner: Optional[int] = None
+
     def is_bye(self) -> bool:
         """Check if this is a bye week."""
         return self.team_2 == "BYE"
@@ -73,26 +75,25 @@ class Matchup:
 
     def is_postseason(self) -> bool:
         """Check if this is a custom JTL postseason matchup.
-        
+
         Returns:
             True if matchup has a custom name (JTL format)
         """
         return self.name is not None
-    
+
     def is_postseason_week(self, postseason_weeks: tuple = (14, 15, 16, 17)) -> bool:
         """Check if this matchup is in a postseason week.
-        
+
         Args:
             postseason_weeks: Tuple of week numbers considered postseason
-            
+
         Returns:
             True if week is in postseason weeks range
         """
         return self.week in postseason_weeks
 
     def winner(self) -> Optional[int]:
-        """
-        Determine winner.
+        """Determine winner.
 
         Returns:
             1 if team_1 wins, 2 if team_2 wins, 0 if tie, None if invalid
@@ -103,7 +104,7 @@ class Matchup:
             return 1
         elif self.score_2 > self.score_1:
             return 2
-        return 0  # Tie
+        return self.resolved_winner or 0  # Unresolved tie
 
 
 @dataclass

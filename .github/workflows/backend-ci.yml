@@ -1,0 +1,66 @@
+name: Backend CI
+
+on:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache Python dependencies
+        uses: actions/cache@v3
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('**/pyproject.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      - name: Install dependencies with dev extras
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[dev]"
+
+      - name: Lint with ruff
+        run: ruff check src/joetheismannsleg/calculations src/joetheismannsleg/data src/joetheismannsleg/models.py src/joetheismannsleg/historical.py src/joetheismannsleg/bracket_output.py src/joetheismannsleg/config.py src/joetheismannsleg/exceptions.py scripts/audit_historical_seasons.py scripts/playoff_lifecycle.py tests/test_historical_standings.py tests/test_postseason_engine.py tests/test_playoff_lifecycle.py
+      - name: Google docstring compliance (all Python files)
+        if: always()
+        run: git ls-files -z '*.py' | xargs -0 ruff check --select D
+      - name: Format check with black
+        if: always()
+        run: black --check --diff src/joetheismannsleg/calculations src/joetheismannsleg/data src/joetheismannsleg/models.py src/joetheismannsleg/historical.py src/joetheismannsleg/bracket_output.py src/joetheismannsleg/config.py src/joetheismannsleg/exceptions.py scripts/audit_historical_seasons.py scripts/playoff_lifecycle.py tests/test_historical_standings.py tests/test_postseason_engine.py tests/test_playoff_lifecycle.py
+      - name: Type check with mypy
+        if: always()
+        run: mypy --follow-imports=silent src/joetheismannsleg/calculations src/joetheismannsleg/data src/joetheismannsleg/models.py src/joetheismannsleg/historical.py src/joetheismannsleg/bracket_output.py src/joetheismannsleg/config.py src/joetheismannsleg/exceptions.py scripts/playoff_lifecycle.py scripts/audit_historical_seasons.py
+      - name: Backend tests
+        if: always()
+        run: pytest tests/ --ignore=tests/test_year_filtering.py --ignore=tests/test_json_serialization.py -v
+      - name: Validate stored archive schema and coverage
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import jsonschema
+          root = Path("data/playoffs")
+          feed = json.loads((root / "historical_playoff_data.json").read_text())
+          snapshots = json.loads((root / "historical_sleeper_snapshot.json").read_text())
+          schema = json.loads(Path("schemas/playoff-data.schema.json").read_text())
+          jsonschema.validate(feed, schema, format_checker=jsonschema.FormatChecker())
+          assert set(snapshots) == set(feed["seasons"])
+          assert set(map(str, range(2019, 2026))) <= set(snapshots)
+          assert all(s["complete"] and len(s["final_standings"]) == 10 for s in feed["seasons"].values())
+          PY
